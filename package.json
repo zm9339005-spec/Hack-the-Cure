@@ -1,0 +1,11 @@
+{
+  "name": "hamper-builder",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "data": "node scripts/build-data.mjs",
+    "test": "node --test",
+    "start": "python3 -m http.server 8000"
+  }
+}
