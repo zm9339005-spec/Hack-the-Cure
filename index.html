@@ -27,6 +27,25 @@
         <button id="example" class="quiet">Load example shelf</button>
         <button id="clear" class="quiet">Empty shelf</button>
       </div>
+      <button id="scan" class="next">Scan barcodes</button>
+      <div id="scanner" hidden>
+        <video id="camera" muted playsinline></video>
+        <div>
+          <p id="scan-message" role="status"></p>
+          <button id="wrong-food" hidden>Wrong food?</button>
+          <form id="match" hidden>
+            <label for="match-food">Which food is this? You only need to choose once.</label>
+            <select id="match-food" required></select>
+            <button>Remember and add</button>
+            <button id="match-cancel" type="button">Skip</button>
+          </form>
+          <form id="type-code">
+            <label for="code">Or type the number under the barcode</label>
+            <div class="row"><input id="code" inputmode="numeric" autocomplete="off" required><button>Add</button></div>
+          </form>
+          <button id="scan-stop">Stop scanning</button>
+        </div>
+      </div>
       <div id="shelf-list"></div>
       <a class="next" href="#family">Next: family</a>
     </section>

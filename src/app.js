@@ -2,13 +2,14 @@
 import { foods } from "../data/foods.js";
 import { targets, sources } from "../data/targets.js";
 import { buildHamper } from "./hamper.js";
+import { cleanBarcode, onceUntilGone, startCamera } from "./barcodes.js";
 
 const $ = (id) => document.getElementById(id);
 const GROUP_NAMES = { vegfruit: "Vegetables and fruit", grain: "Grains", protein: "Protein foods", other: "Soups and fats" };
 
-// Only the shelf is saved, and only on this device. Family details are never stored.
+// Only the shelf and matched barcodes are saved, and only on this device. Family details are never stored.
 const saved = JSON.parse(localStorage.getItem("shelf") || "{}");
-const shelf = { stock: saved.stock || {}, sizes: saved.sizes || {} };
+const shelf = { stock: saved.stock || {}, sizes: saved.sizes || {}, barcodes: saved.barcodes || {} };
 const saveShelf = () => localStorage.setItem("shelf", JSON.stringify(shelf));
 
 const newFamily = () => ({ people: {}, days: 3, familiesWaiting: 5, lowerSodium: false, avoidTags: [], avoidFoods: [] });
@@ -77,6 +78,87 @@ $("example").onclick = () => {
   saveShelf();
   drawShelf();
 };
+
+// ---------- barcode scanning ----------
+
+let camera = null; // the running camera, if any
+let scanning = false;
+let currentCode = null; // the last barcode read
+let isNewPackage = onceUntilGone();
+const say = (text) => { $("scan-message").textContent = text; };
+
+function useBarcode(code) {
+  currentCode = code;
+  const food = foods.find((f) => f.id === shelf.barcodes[code]);
+  if (!food) return askWhichFood();
+  changeStock(food.id, 1);
+  $("wrong-food").hidden = false;
+  say(`Added 1 ${food.name}. Now ${shelf.stock[food.id]} on the shelf. Counted as ${shelf.sizes[food.id] || food.grams} g of food each.`);
+}
+
+function askWhichFood() {
+  $("match-food").replaceChildren(el("option", { value: "" }, "Choose a food"),
+    ...[...foods].sort((a, b) => a.name.localeCompare(b.name)).map((f) => el("option", { value: f.id }, f.name)));
+  $("match").hidden = false;
+  $("wrong-food").hidden = true;
+  say(`New barcode: ${currentCode}.`);
+}
+
+$("match").onsubmit = (e) => {
+  e.preventDefault();
+  shelf.barcodes[currentCode] = Number($("match-food").value);
+  $("match").hidden = true;
+  useBarcode(currentCode);
+};
+$("match-cancel").onclick = () => { $("match").hidden = true; say("Skipped. Ready for the next package."); };
+
+// Undo the last scan and ask again.
+$("wrong-food").onclick = () => {
+  changeStock(shelf.barcodes[currentCode], -1);
+  delete shelf.barcodes[currentCode];
+  saveShelf();
+  askWhichFood();
+};
+
+$("type-code").onsubmit = (e) => {
+  e.preventDefault();
+  const code = cleanBarcode($("code").value);
+  if (!code) return say("That number doesn't look right. Check it and try again.");
+  $("code").value = "";
+  $("match").hidden = true;
+  useBarcode(code);
+};
+
+$("scan").onclick = async () => {
+  scanning = true;
+  $("scanner").hidden = false;
+  $("scan").hidden = true;
+  $("camera").hidden = false;
+  isNewPackage = onceUntilGone();
+  say("Starting the camera...");
+  try {
+    const started = await startCamera($("camera"), (code) => {
+      // Always note what is in view, but wait while the volunteer is choosing a food.
+      if (isNewPackage(code) && scanning && $("match").hidden) useBarcode(code);
+    });
+    if (!scanning) return started.stop(); // stopped before the camera was ready
+    camera = started;
+    if (!currentCode) say("Hold a barcode in front of the camera.");
+  } catch {
+    $("camera").hidden = true;
+    say("The camera isn't available. Allow camera access, or type the number instead.");
+  }
+};
+
+function stopScanning() {
+  scanning = false;
+  camera?.stop();
+  camera = null;
+  currentCode = null;
+  $("scanner").hidden = $("match").hidden = $("wrong-food").hidden = true;
+  $("scan").hidden = false;
+}
+$("scan-stop").onclick = stopScanning;
 
 // ---------- family ----------
 
@@ -180,6 +262,7 @@ function showScreen() {
   for (const s of document.querySelectorAll("[data-screen]")) s.hidden = s.dataset.screen !== name;
   for (const a of document.querySelectorAll("nav a")) a.toggleAttribute("aria-current", a.hash === `#${name}`);
   if (name === "hamper") drawHamper();
+  if (name !== "shelf") stopScanning();
   scrollTo(0, 0);
 }
 addEventListener("hashchange", showScreen);

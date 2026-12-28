@@ -3,11 +3,11 @@
 A free web app that helps food bank volunteers pack balanced hampers from whatever is on the shelf.
 Made for HackTheCure, Nutrition and Food Security track.
 
-1. **Shelf:** tap a food to add a package. Correct the package size from the label if it differs.
+1. **Shelf:** tap a food to add a package, or scan its barcode. Correct the package size from the label if it differs.
 2. **Family:** choose how many people are in each age group, lower sodium, and foods they won't eat.
 3. **Hamper:** see what to pack, how many days it covers, and which nutrients are short.
 
-It has no server, login, paid AI or tracking. The shelf count is saved in the browser. Family details are never saved.
+It has no server, login, paid AI or tracking. The shelf count and matched barcodes are saved in the browser. Family details are never saved.
 
 ## Run it
 
@@ -26,6 +26,12 @@ The app solves a small linear program (`src/hamper.js`). For each food it choose
 - **Penalties:** missing a goal, too much sodium, too much food and repeats all cost points. The solver finds the hamper with the fewest points. Because goals can be missed at a cost, a thin shelf still gives an answer.
 
 The penalty weights, food group goals and stock-sharing rule are design choices, not nutrition data. They are at the top of `src/hamper.js`.
+
+## Barcode scanning
+
+The first time a barcode is scanned, the volunteer picks the matching food. That device remembers it, so the next scan adds a package straight away. Barcodes are never sent anywhere. If there is no camera, the number can be typed.
+
+A barcode says which food it is, not its size. If a brand's package is a different size, correct the grams on the shelf.
 
 ## Where the numbers come from
 
@@ -56,4 +62,4 @@ The app itself does not use AI: its answers come from the linear program and the
 
 ## Credits
 
-Solver: [jsLPSolver](https://github.com/JWally/jsLPSolver) 1.2.0 (Unlicense), copied into `vendor/`.
+Solver: [jsLPSolver](https://github.com/JWally/jsLPSolver) 1.2.0 (Unlicense), and [ZXing Browser](https://github.com/zxing-js/browser) 0.2.1 (MIT) for reading barcodes. Both are copied into `vendor/`.
