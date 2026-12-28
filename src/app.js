@@ -1,0 +1,188 @@
+// The three screens. All the maths is in hamper.js.
+import { foods } from "../data/foods.js";
+import { targets, sources } from "../data/targets.js";
+import { buildHamper } from "./hamper.js";
+
+const $ = (id) => document.getElementById(id);
+const GROUP_NAMES = { vegfruit: "Vegetables and fruit", grain: "Grains", protein: "Protein foods", other: "Soups and fats" };
+
+// Only the shelf is saved, and only on this device. Family details are never stored.
+const saved = JSON.parse(localStorage.getItem("shelf") || "{}");
+const shelf = { stock: saved.stock || {}, sizes: saved.sizes || {} };
+const saveShelf = () => localStorage.setItem("shelf", JSON.stringify(shelf));
+
+const newFamily = () => ({ people: {}, days: 3, familiesWaiting: 5, lowerSodium: false, avoidTags: [], avoidFoods: [] });
+let family = newFamily();
+let hamper = null;
+
+// Volunteers can correct a package size from the label.
+const shelfFoods = () => foods.map((f) => ({ ...f, grams: shelf.sizes[f.id] || f.grams }));
+
+// Small helper: el("button", { onclick }, "text", child...)
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+// ---------- shelf ----------
+
+function changeStock(id, by) {
+  shelf.stock[id] = Math.max(0, (shelf.stock[id] || 0) + by);
+  saveShelf();
+  drawShelf();
+}
+
+function foodRow(food) {
+  const count = shelf.stock[food.id] || 0;
+  const add = el("button", { className: "add", id: `add-${food.id}`, onclick: () => changeStock(food.id, 1) },
+    el("span", {}, food.name), el("b", { ariaLabel: `${count} on shelf` }, String(count)));
+  const minus = el("button", { className: "minus", id: `minus-${food.id}`, ariaLabel: `Remove one ${food.name}`, disabled: !count, onclick: () => changeStock(food.id, -1) }, "−");
+  const size = el("input", { type: "number", min: 1, id: `size-${food.id}`, value: shelf.sizes[food.id] || food.grams });
+  size.onchange = () => {
+    if (size.value > 0) shelf.sizes[food.id] = Number(size.value);
+    else delete shelf.sizes[food.id];
+    saveShelf();
+    drawShelf();
+  };
+  return el("li", { className: count ? "stocked" : "" }, add, minus, el("label", { className: "size" }, size, " g of food each"));
+}
+
+function drawShelf() {
+  const focused = document.activeElement?.id;
+  const find = $("search").value.trim().toLowerCase();
+  const groups = Object.entries(GROUP_NAMES).map(([group, name]) => {
+    const rows = foods.filter((f) => f.group === group && f.name.toLowerCase().includes(find)).map(foodRow);
+    return rows.length ? [el("h3", {}, name), el("ul", { className: "foods" }, ...rows)] : [];
+  });
+  $("shelf-list").replaceChildren(...groups.flat());
+  const total = Object.values(shelf.stock).reduce((a, b) => a + b, 0);
+  $("example").disabled = total > 0; // never overwrite a real count
+  $("clear").disabled = total === 0;
+  $("shelf-total").textContent = `${total} package${total === 1 ? "" : "s"} in stock.`;
+  if (focused) $(focused)?.focus(); // keep keyboard users in place after a redraw
+}
+
+$("search").oninput = drawShelf;
+$("clear").onclick = () => {
+  if (!confirm("Set every count on the shelf to zero?")) return;
+  shelf.stock = {};
+  shelf.sizes = {};
+  saveShelf();
+  drawShelf();
+};
+$("example").onclick = () => {
+  // Made-up stock counts for trying the app. The nutrition data is still real.
+  shelf.stock = Object.fromEntries(foods.map((f, i) => [f.id, (i * 7) % 13]));
+  saveShelf();
+  drawShelf();
+};
+
+// ---------- family ----------
+
+function stepper(id, label, value, min, change) {
+  const step = (by) => () => { change(Math.max(min, value + by)); drawFamily(); };
+  return el("div", { className: "stepper" }, el("span", {}, label),
+    el("button", { id: `${id}-less`, ariaLabel: `Less: ${label}`, disabled: value <= min, onclick: step(-1) }, "−"),
+    el("b", {}, String(value)),
+    el("button", { id: `${id}-more`, ariaLabel: `More: ${label}`, onclick: step(1) }, "+"));
+}
+
+const toggle = (list, item) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
+
+function drawFamily() {
+  const focused = document.activeElement?.id;
+  $("ages").replaceChildren(...targets.map((t, i) =>
+    stepper(`age-${i}`, `Age ${t.label}`, family.people[t.label] || 0, 0, (n) => { family.people[t.label] = n; })));
+  $("amounts").replaceChildren(
+    stepper("days", "Days of food", family.days, 1, (n) => { family.days = n; }),
+    stepper("waiting", "Other families still to serve", family.familiesWaiting, 0, (n) => { family.familiesWaiting = n; }));
+  $("lower-sodium").checked = family.lowerSodium;
+
+  const tags = [...new Set(foods.flatMap((f) => f.tags))].sort();
+  $("avoid-tags").replaceChildren(...tags.map((tag) =>
+    el("button", { id: `tag-${tag}`, ariaPressed: String(family.avoidTags.includes(tag)), onclick: () => { family.avoidTags = toggle(family.avoidTags, tag); drawFamily(); } }, tag)));
+  $("avoid-food").replaceChildren(el("option", { value: "" }, "Choose a food"),
+    ...foods.filter((f) => !family.avoidFoods.includes(f.id)).map((f) => el("option", { value: f.id }, f.name)));
+  $("avoid-foods").replaceChildren(...family.avoidFoods.map((id) =>
+    el("button", { ariaPressed: "true", onclick: () => { family.avoidFoods = toggle(family.avoidFoods, id); drawFamily(); } }, `${foods.find((f) => f.id === id).name} ×`)));
+  if (focused) $(focused)?.focus();
+}
+
+$("lower-sodium").onchange = (e) => { family.lowerSodium = e.target.checked; };
+$("avoid-food").onchange = (e) => { if (e.target.value) family.avoidFoods.push(Number(e.target.value)); drawFamily(); };
+
+// ---------- hamper ----------
+
+// The three foods, of those this family eats, with the most of a nutrient per package.
+function bestSources(nutrient) {
+  const amount = (f) => f.per100g[nutrient] * f.grams;
+  return shelfFoods()
+    .filter((f) => !family.avoidFoods.includes(f.id) && !f.tags.some((t) => family.avoidTags.includes(t)))
+    .sort((a, b) => amount(b) - amount(a)).slice(0, 3).map((f) => f.name.toLowerCase()).join(", ");
+}
+
+function bar(label, percent, detail, bad) {
+  const fill = el("i");
+  fill.style.width = `${Math.min(100, percent)}%`;
+  return el("li", { className: bad ? "bad" : "" }, el("span", {}, label), el("span", { className: "track" }, fill), el("span", {}, detail));
+}
+
+function drawHamper() {
+  hamper = buildHamper({ ...family, foods: shelfFoods(), stock: shelf.stock, targets });
+  if (hamper.problem) {
+    $("result").replaceChildren(el("h2", {}, "No hamper yet"), el("p", {}, hamper.problem));
+    return;
+  }
+  const oneDecimal = (n) => (Math.floor(n * 10 + 0.05) / 10).toString();
+  const { items, daysCovered, nutrients, short, sodium } = hamper;
+  const whole = (n) => Math.round(n).toLocaleString("en-CA");
+
+  $("result").replaceChildren(
+    el("div", { className: "answer" },
+      el("p", { className: "days" }, el("b", {}, oneDecimal(daysCovered)), " days of food"),
+      el("p", {}, `You asked for ${family.days}. Based on calories for everyone in the family.`)),
+    el("div", { className: "columns" },
+      el("div", {},
+        el("h3", {}, "Pack these"),
+        el("ul", { className: "pack" }, ...items.map(({ food, count }) =>
+          el("li", {}, el("label", {}, el("input", { type: "checkbox" }), el("b", {}, `${count} ×`), ` ${food.name}`)))),
+        el("button", { id: "packed", className: "next", onclick: packed }, "Packed: take off the shelf")),
+      el("div", {},
+        el("h3", {}, short.length ? `Short on ${short.map((n) => n.label.toLowerCase()).join(", ")}` : "Nothing is short"),
+        el("ul", { className: "bars" }, ...nutrients.map((n) => {
+          const percent = (100 * n.amount) / n.need;
+          return bar(n.label, percent, n.short ? `${Math.floor(percent)}% of ${family.days} days` : "Covered", n.short);
+        })),
+        ...short.map((n) => el("p", { className: "note" }, `For ${n.label.toLowerCase()}, look for: ${bestSources(n.id)}.`)),
+        el("p", { className: sodium.over ? "warning" : "note" },
+          `Sodium: ${whole(sodium.perDay)} mg a day for the family. ${sodium.over ? "Over" : "Within"} the ${family.lowerSodium ? "lower sodium target" : "limit"} of ${whole(sodium.limit)} mg.`))));
+}
+
+function packed() {
+  for (const { food, count } of hamper.items) shelf.stock[food.id] -= count;
+  saveShelf();
+  family = { ...newFamily(), days: family.days, familiesWaiting: Math.max(0, family.familiesWaiting - 1) };
+  drawFamily();
+  drawShelf();
+  location.hash = "family";
+}
+
+// ---------- sources and navigation ----------
+
+const link = (text, href) => el("a", { href, target: "_blank", rel: "noopener" }, text);
+$("sources").replaceChildren(...Object.values(sources).map(([name, url]) => el("li", {}, link(name, url))));
+$("food-sources").replaceChildren(el("ul", {}, ...foods.map((f) =>
+  el("li", {}, `${f.name}: `, link(`nutrients (food ${f.id})`, f.nutrientSource), ", ", link("package size", f.sizeSource), `, ${f.sizeNote}`))));
+
+function showScreen() {
+  const name = location.hash.slice(1) || "shelf";
+  for (const s of document.querySelectorAll("[data-screen]")) s.hidden = s.dataset.screen !== name;
+  for (const a of document.querySelectorAll("nav a")) a.toggleAttribute("aria-current", a.hash === `#${name}`);
+  if (name === "hamper") drawHamper();
+  scrollTo(0, 0);
+}
+addEventListener("hashchange", showScreen);
+drawShelf();
+drawFamily();
+showScreen();
