@@ -56,6 +56,14 @@ Package sizes are shown the way labels print them, in mL, g or eggs. The nutriti
 - Health Canada's current calorie equations need height and weight, which we chose not to ask for.
 - Package sizes are typical ones. Some are for a product type, such as "Cereal, 400 grams", so check the label.
 
+## How it changed
+
+Testing and previewing the app led to these changes:
+
+1. **More variety.** Early hampers met the nutrition targets but were mostly dried beans, flour and potatoes. We added goals for each food group and a penalty for repeats.
+2. **Safer stock counts.** Loading the example shelf could have replaced a real count. It now works only when the shelf is empty, and emptying the shelf asks first.
+3. **Fix: units that match the label.** While previewing the app, the project's author noticed that pasta sauce is sold in mL but was shown in grams. Typing the label's number would have been counted as grams, giving slightly wrong nutrition. The shelf now shows mL, g or eggs, and the app converts to grams itself. A new test covers this.
+
 ## How AI was used
 
 This project was built with Claude Code (Claude Opus 5.6). The project's author set the problem, features, data sources and rules.
