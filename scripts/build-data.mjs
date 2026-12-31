@@ -25,25 +25,26 @@ const cnf = async (what, code) => JSON.parse(await get(`${CNF}/${what}/?lang=en&
 
 // ---------- foods ----------
 
-// Edible grams in one package, plus a sentence saying how we got there.
+// The size printed on the package, its unit, and how many edible grams each unit holds,
+// plus a sentence saying how we got there.
 function packageGrams(code, product, servings, refuse) {
-  if (code === 3081) return [120, "120 g drained weight of a 170 g can (Open Food Facts, barcode 0061362434759)", TUNA];
+  if (code === 3081) return [170, "g", 120 / 170, "120 g drained weight of a 170 g can (Open Food Facts, barcode 0061362434759)", TUNA];
   if (product === "Eggs, 1 dozen") {
     const egg = servings.find((s) => s.measure_name === "1 large egg").conversion_factor_value * 100;
-    return [12 * egg, `12 large eggs at ${egg.toFixed(1)} g each (Canadian Nutrient File)`, STATCAN];
+    return [12, "eggs", egg, `12 large eggs at ${egg.toFixed(1)} g each (Canadian Nutrient File)`, STATCAN];
   }
   const size = product.split(", ")[1];
   const amount = size === "per kilogram" ? 1 : parseFloat(size);
   if (/gram/.test(size)) {
     const grams = amount * (/kilogram/.test(size) ? 1000 : 1);
     const waste = refuse.find((r) => r.refuse_name === "total refuse")?.refuse_amount ?? 0;
-    return [grams * (1 - waste / 100), `${grams} g${waste ? ` minus ${waste}% peel, core or bone` : ""}`, STATCAN];
+    return [grams, "g", 1 - waste / 100, `${grams} g${waste ? ` minus ${waste}% peel, core or bone` : ""}`, STATCAN];
   }
   const ml = amount * (/millilitre/.test(size) ? 1 : 1000);
   // The nutrient file gives weight per volume as (grams / 100) for a named volume.
   const measure = ["100ml", "250ml"].map((v) => servings.find((s) => s.measure_name.startsWith(v))).find(Boolean);
   const gramsPerMl = (measure.conversion_factor_value * 100) / parseFloat(measure.measure_name);
-  return [ml * gramsPerMl, `${ml} mL at ${gramsPerMl.toFixed(3)} g/mL (Canadian Nutrient File)`, STATCAN];
+  return [ml, "mL", gramsPerMl, `${ml} mL at ${gramsPerMl.toFixed(3)} g/mL (Canadian Nutrient File)`, STATCAN];
 }
 
 async function buildFood([name, code, group, product, tags]) {
@@ -55,10 +56,11 @@ async function buildFood([name, code, group, product, tags]) {
     if (!row) throw new Error(`${name} (${code}) has no value for ${key}`);
     per100g[key] = row.nutrient_value;
   }
-  const [grams, sizeNote, sizeSource] = packageGrams(code, product, servings, refuse);
+  const [labelSize, unit, gramsPerUnit, sizeNote, sizeSource] = packageGrams(code, product, servings, refuse);
+  const grams = labelSize * gramsPerUnit;
   if (!(grams > 0)) throw new Error(`No package weight for ${name}`);
   return {
-    id: code, name, group, tags, package: product, grams: Math.round(grams), sizeNote, sizeSource, per100g,
+    id: code, name, group, tags, package: product, labelSize, unit, gramsPerUnit, grams: Math.round(grams), sizeNote, sizeSource, per100g,
     nutrientSource: `${CNF}/nutrientamount/?lang=en&type=json&id=${code}`,
   };
 }

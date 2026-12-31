@@ -31,7 +31,7 @@ The penalty weights, food group goals and stock-sharing rule are design choices,
 
 The first time a barcode is scanned, the volunteer picks the matching food. That device remembers it, so the next scan adds a package straight away. Barcodes are never sent anywhere. If there is no camera, the number can be typed.
 
-A barcode says which food it is, not its size. If a brand's package is a different size, correct the grams on the shelf.
+A barcode says which food it is, not its size. If a brand's package is a different size, correct the size on the shelf.
 
 ## Where the numbers come from
 
@@ -44,6 +44,8 @@ A barcode says which food it is, not its size. If a brand's package is a differe
 | Drained weight of a can of tuna | Open Food Facts, barcode 0061362434759 |
 | Nutrient and sodium targets | Health Canada, Dietary Reference Intakes |
 | Calories by age ("low active") | Nova Scotia 811 |
+
+Package sizes are shown the way labels print them, in mL, g or eggs. The nutrition data is per 100 g of food, so the app converts behind the scenes. For example, 650 mL of pasta sauce weighs about 687 g. Peel, cores and the water in canned tuna are left out.
 
 ## Limits
 

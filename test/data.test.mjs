@@ -12,6 +12,18 @@ test("every food has every nutrient, a weight and a source", () => {
   }
 });
 
+test("label sizes convert to edible grams", () => {
+  const food = (name) => foods.find((f) => f.name === name);
+  for (const f of foods) assert.equal(Math.round(f.labelSize * f.gramsPerUnit), f.grams, f.name);
+  const shown = (name) => `${food(name).labelSize} ${food(name).unit}`;
+  assert.equal(shown("Pasta sauce"), "650 mL");
+  assert.equal(shown("Canned light tuna"), "170 g");
+  assert.equal(shown("Carrots"), "1360 g");
+  assert.equal(shown("Eggs, dozen large"), "12 eggs");
+  assert.equal(food("Pasta sauce").grams, 687);
+  assert.equal(food("Canned light tuna").grams, 120); // drained
+});
+
 // Copied by hand from the published tables, so a page layout change cannot slip through.
 test("targets match values read from the published tables", () => {
   const row = (label) => targets.find((t) => t.label === label);

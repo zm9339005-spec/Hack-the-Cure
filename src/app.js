@@ -9,15 +9,17 @@ const GROUP_NAMES = { vegfruit: "Vegetables and fruit", grain: "Grains", protein
 
 // Only the shelf and matched barcodes are saved, and only on this device. Family details are never stored.
 const saved = JSON.parse(localStorage.getItem("shelf") || "{}");
-const shelf = { stock: saved.stock || {}, sizes: saved.sizes || {}, barcodes: saved.barcodes || {} };
+const shelf = { stock: saved.stock || {}, labelSizes: saved.labelSizes || {}, barcodes: saved.barcodes || {} };
 const saveShelf = () => localStorage.setItem("shelf", JSON.stringify(shelf));
 
 const newFamily = () => ({ people: {}, days: 3, familiesWaiting: 5, lowerSodium: false, avoidTags: [], avoidFoods: [] });
 let family = newFamily();
 let hamper = null;
 
-// Volunteers can correct a package size from the label.
-const shelfFoods = () => foods.map((f) => ({ ...f, grams: shelf.sizes[f.id] || f.grams }));
+// Sizes are shown the way the label prints them (mL, g or eggs). Volunteers can correct them.
+const labelSize = (food) => shelf.labelSizes[food.id] || food.labelSize;
+// The nutrition data is per 100 g, so the hamper builder needs edible grams.
+const shelfFoods = () => foods.map((f) => ({ ...f, grams: labelSize(f) * f.gramsPerUnit }));
 
 // Small helper: el("button", { onclick }, "text", child...)
 function el(tag, props = {}, ...children) {
@@ -39,14 +41,14 @@ function foodRow(food) {
   const add = el("button", { className: "add", id: `add-${food.id}`, onclick: () => changeStock(food.id, 1) },
     el("span", {}, food.name), el("b", { ariaLabel: `${count} on shelf` }, String(count)));
   const minus = el("button", { className: "minus", id: `minus-${food.id}`, ariaLabel: `Remove one ${food.name}`, disabled: !count, onclick: () => changeStock(food.id, -1) }, "−");
-  const size = el("input", { type: "number", min: 1, id: `size-${food.id}`, value: shelf.sizes[food.id] || food.grams });
+  const size = el("input", { type: "number", min: 1, id: `size-${food.id}`, value: labelSize(food) });
   size.onchange = () => {
-    if (size.value > 0) shelf.sizes[food.id] = Number(size.value);
-    else delete shelf.sizes[food.id];
+    if (size.value > 0) shelf.labelSizes[food.id] = Number(size.value);
+    else delete shelf.labelSizes[food.id];
     saveShelf();
     drawShelf();
   };
-  return el("li", { className: count ? "stocked" : "" }, add, minus, el("label", { className: "size" }, size, " g of food each"));
+  return el("li", { className: count ? "stocked" : "" }, add, minus, el("label", { className: "size" }, size, ` ${food.unit} per package`));
 }
 
 function drawShelf() {
@@ -68,7 +70,7 @@ $("search").oninput = drawShelf;
 $("clear").onclick = () => {
   if (!confirm("Set every count on the shelf to zero?")) return;
   shelf.stock = {};
-  shelf.sizes = {};
+  shelf.labelSizes = {};
   saveShelf();
   drawShelf();
 };
@@ -93,7 +95,7 @@ function useBarcode(code) {
   if (!food) return askWhichFood();
   changeStock(food.id, 1);
   $("wrong-food").hidden = false;
-  say(`Added 1 ${food.name}. Now ${shelf.stock[food.id]} on the shelf. Counted as ${shelf.sizes[food.id] || food.grams} g of food each.`);
+  say(`Added 1 ${food.name}. Now ${shelf.stock[food.id]} on the shelf. Package size: ${labelSize(food)} ${food.unit}.`);
 }
 
 function askWhichFood() {

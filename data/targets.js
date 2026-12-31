@@ -1,4 +1,4 @@
-// Made by scripts/build-data.mjs on 2026-12-28. Do not edit by hand.
+// Made by scripts/build-data.mjs on 2026-12-31. Do not edit by hand.
 export const targets = [
   {
     "label": "1 to 3",
