@@ -103,6 +103,10 @@ export const sources = {
     "Open Food Facts, drained weight of tuna",
     "https://world.openfoodfacts.org/product/0061362434759/flaked-light-tuna"
   ],
+  "products": [
+    "Open Food Facts, names and sizes of scanned products (Open Database Licence)",
+    "https://world.openfoodfacts.org/"
+  ],
   "targets": [
     "Health Canada, Dietary Reference Intakes",
     "https://www.canada.ca/en/health-canada/services/food-nutrition/healthy-eating/dietary-reference-intakes/tables.html"

@@ -27,7 +27,7 @@ The Ontario study is from 2007 and covers one food bank, so it may not describe 
 2. **Family:** choose how many people are in each age group, lower sodium, and foods they won't eat.
 3. **Hamper:** see what to pack, how many days it covers, and which nutrients are short. If something is short, the app suggests one food to ask donors for.
 
-It has no server, login, paid AI or tracking. The shelf count and matched barcodes are saved in the browser. Family details are never saved.
+It has no server of its own, login, paid AI or tracking. The shelf count and matched barcodes are saved in the browser. When a barcode is new, its number is sent to Open Food Facts to look up the product. Family details are never saved or sent.
 
 ## Run it
 
@@ -125,9 +125,13 @@ This is a plan. No food bank has used the app yet.
 
 ## Barcode scanning
 
-The first time a barcode is scanned, the volunteer picks the matching food. That device remembers it, so the next scan adds a package straight away. Barcodes are never sent anywhere. If there is no camera, the number can be typed.
+The first time a barcode is scanned, the app looks it up in [Open Food Facts](https://world.openfoodfacts.org/), a free public database (`src/lookup.js`). It shows the product's name and size and suggests the closest food in our list. **The volunteer always confirms or changes the food before anything is added.** That device then remembers the barcode, so the next scan adds a package straight away without a lookup. If there is no camera, the number can be typed.
 
-A barcode says which food it is, not its size. If a brand's package is a different size, correct the size on the shelf.
+- Only the barcode number is sent, and only when it is new.
+- The volunteer can pick a food without waiting. If the product isn't found, there is no internet or it takes over 4 seconds, they simply choose from the list.
+- If the size is different from ours, the app offers to change it. It keeps one size per food, so changing it also changes the packages already on the shelf.
+- The suggestion comes from simple word clues, not AI. It can be wrong, and some products are missing from the database.
+- Open Food Facts is used only for the name, size and food suggestion. Nutrition still comes from Health Canada.
 
 ## Where the numbers come from
 
@@ -138,6 +142,7 @@ A barcode says which food it is, not its size. If a brand's package is a differe
 | Nutrients, weight per volume, peel and core waste | Health Canada, Canadian Nutrient File |
 | Package sizes | Statistics Canada, Table 18-10-0245-01 |
 | Drained weight of a can of tuna | Open Food Facts, barcode 0061362434759 |
+| Names and sizes of scanned products | Open Food Facts |
 | Nutrient and sodium targets | Health Canada, Dietary Reference Intakes |
 | Calories by age ("low active") | Nova Scotia 811 |
 
@@ -163,6 +168,11 @@ Testing and previewing the app led to these changes:
 2. **Safer stock counts.** Loading the example shelf could have replaced a real count. It now works only when the shelf is empty, and emptying the shelf asks first.
 3. **Fix: units that match the label.** While previewing the app, the project's author noticed that pasta sauce is sold in mL but was shown in grams. Typing the label's number would have been counted as grams, giving slightly wrong nutrition. The shelf now shows mL, g or eggs, and the app converts to grams itself. A new test covers this.
 4. **From shortage to request.** The app could say what was short, but not what to do about it. It now suggests one food to ask donors for.
+5. **From "which food is this?" to a suggestion.**
+   - **What the author noticed:** the app couldn't tell what a new barcode was, and a 500 g box of pasta could be counted at a different size.
+   - **What the author asked for:** a way for the app to know what it is scanning. The author chose to add it before the deadline.
+   - **What changed:** the app now looks up new barcodes, suggests a food and offers the package size. The volunteer confirms both.
+   - **Who did what:** the idea and the decision were the author's. Claude suggested Open Food Facts and wrote the code.
 
 ## How AI was used
 
@@ -174,3 +184,5 @@ The app itself does not use AI: its answers come from the linear program and the
 ## Credits
 
 Solver: [jsLPSolver](https://github.com/JWally/jsLPSolver) 1.2.0 (Unlicense), and [ZXing Browser](https://github.com/zxing-js/browser) 0.2.1 (MIT) for reading barcodes. Both are copied into `vendor/`.
+
+Product names and sizes: [Open Food Facts](https://world.openfoodfacts.org/), under the [Open Database Licence](https://opendatacommons.org/licenses/odbl/1-0/).

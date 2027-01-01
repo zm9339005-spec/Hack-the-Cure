@@ -1,4 +1,4 @@
-// Barcode helpers. Nothing here sends a barcode anywhere.
+// Barcode helpers: checking numbers and reading the camera. Lookups are in lookup.js.
 
 // Returns a tidy product barcode, or null if the number can't be right.
 export function cleanBarcode(text) {

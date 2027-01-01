@@ -138,6 +138,7 @@ const sources = {
   nutrients: ["Health Canada, Canadian Nutrient File", "https://food-nutrition.canada.ca/cnf-fce/"],
   packages: ["Statistics Canada, Table 18-10-0245-01", STATCAN],
   tuna: ["Open Food Facts, drained weight of tuna", TUNA],
+  products: ["Open Food Facts, names and sizes of scanned products (Open Database Licence)", "https://world.openfoodfacts.org/"],
   targets: ["Health Canada, Dietary Reference Intakes", `${DRI}.html`],
   calories: ["Nova Scotia 811, daily calorie needs (low active)", CALORIES],
 };

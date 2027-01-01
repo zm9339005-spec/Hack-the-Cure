@@ -3,6 +3,7 @@ import { foods } from "../data/foods.js";
 import { targets, sources } from "../data/targets.js";
 import { buildHamper, askDonorsFor } from "./hamper.js";
 import { cleanBarcode, onceUntilGone, startCamera } from "./barcodes.js";
+import { lookUp, suggestFood, sizeFor } from "./lookup.js";
 
 const $ = (id) => document.getElementById(id);
 const GROUP_NAMES = { vegfruit: "Vegetables and fruit", grain: "Grains", protein: "Protein foods", other: "Soups and fats" };
@@ -87,6 +88,8 @@ let camera = null; // the running camera, if any
 let scanning = false;
 let currentCode = null; // the last barcode read
 let isNewPackage = onceUntilGone();
+let product = null; // what Open Food Facts said about the barcode being matched
+let lookups = 0; // so a slow answer for an earlier barcode is ignored
 const say = (text) => { $("scan-message").textContent = text; };
 
 function useBarcode(code) {
@@ -101,14 +104,48 @@ function useBarcode(code) {
 function askWhichFood() {
   $("match-food").replaceChildren(el("option", { value: "" }, "Choose a food"),
     ...[...foods].sort((a, b) => a.name.localeCompare(b.name)).map((f) => el("option", { value: f.id }, f.name)));
+  product = null;
+  drawSizeOffer();
   $("match").hidden = false;
   $("wrong-food").hidden = true;
-  say(`New barcode: ${currentCode}.`);
+  say(`New barcode: ${currentCode}. Looking it up...`);
+  suggestFromLookup();
 }
+
+// The volunteer can choose a food straight away. The lookup only fills in a suggestion.
+async function suggestFromLookup() {
+  const mine = ++lookups;
+  const found = await lookUp(currentCode);
+  if (mine !== lookups || $("match").hidden) return; // they have already moved on
+  if (!found) return say(`New barcode: ${currentCode}. No product details found.`);
+  product = found;
+  const food = suggestFood(found, foods);
+  if (food && !$("match-food").value) $("match-food").value = food.id;
+  const size = found.size ? `, ${Math.round(found.size)} ${found.unit}` : "";
+  say(`Found: ${found.name}${size}. ${food ? "Check that the food below is right." : "Choose the closest food."}`);
+  drawSizeOffer();
+}
+
+// Offers the looked-up size if it is different. One size is kept per food, so if some
+// are already on the shelf the box starts unticked and says what would change.
+function drawSizeOffer() {
+  const food = foods.find((f) => f.id === Number($("match-food").value));
+  const size = food && product && sizeFor(product, food);
+  const offer = Boolean(size) && size !== labelSize(food);
+  const count = food ? shelf.stock[food.id] || 0 : 0;
+  $("match-size-row").hidden = !offer;
+  $("match-size").checked = offer && count === 0;
+  $("match-size").value = offer ? size : "";
+  $("match-size-text").textContent = offer
+    ? `Set the package size to ${size} ${food.unit} (now ${labelSize(food)}).${count ? ` This also changes the ${count} already on the shelf.` : ""}` : "";
+}
+$("match-food").onchange = drawSizeOffer;
 
 $("match").onsubmit = (e) => {
   e.preventDefault();
-  shelf.barcodes[currentCode] = Number($("match-food").value);
+  const id = Number($("match-food").value);
+  shelf.barcodes[currentCode] = id;
+  if ($("match-size").checked) shelf.labelSizes[id] = Number($("match-size").value);
   $("match").hidden = true;
   useBarcode(currentCode);
 };
