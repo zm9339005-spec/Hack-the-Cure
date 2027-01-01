@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { foods } from "../data/foods.js";
 import { targets } from "../data/targets.js";
-import { buildHamper, dailyNeeds, fairShare } from "../src/hamper.js";
+import { askDonorsFor, buildHamper, dailyNeeds, fairShare } from "../src/hamper.js";
 
 const fullShelf = Object.fromEntries(foods.map((f) => [f.id, 12]));
 const family = { "31 to 50": 2, "4 to 8": 1, "9 to 13": 1 };
@@ -62,4 +62,51 @@ test("a thin shelf still gives a hamper and says what is short", () => {
 test("an empty shelf or empty family gives a message, not a crash", () => {
   assert.ok(buildHamper({ ...base, stock: {} }).problem);
   assert.ok(buildHamper({ ...base, people: {} }).problem);
+});
+
+// ---------- ask donors ----------
+
+const only = (...ids) => foods.filter((f) => ids.includes(f.id));
+const idOf = (name) => foods.find((f) => f.name === name).id;
+const [rice, oranges, oil] = ["White rice", "Oranges", "Canola oil"].map(idOf);
+const thin = { ...base, people: { "31 to 50": 1 }, foods: only(rice, oranges, oil), stock: { [rice]: 8 } };
+
+test("asks for the food that fixes a shortage, with enough for the families waiting", () => {
+  const before = buildHamper(thin);
+  const ask = askDonorsFor(thin, before);
+  assert.ok(before.short.some((n) => n.id === "vitaminC"));
+  assert.equal(ask.food.id, oranges);
+  assert.equal(ask.packages, 4); // 3 families waiting, plus this one
+  assert.ok(ask.fixes.some((n) => n.id === "vitaminC"));
+  assert.ok(ask.stillShort.some((n) => n.id === "calcium"));
+});
+
+test("no other food would leave fewer shortages, or tie with a lower penalty", () => {
+  const options = { ...base, stock: { [rice]: 8, [idOf("Tomato soup")]: 8 } };
+  const ask = askDonorsFor(options, buildHamper(options));
+  const withExtra = (id) => buildHamper({ ...options, stock: { ...options.stock, [id]: (options.stock[id] || 0) + 4 } });
+  const chosen = withExtra(ask.food.id);
+  assert.deepEqual(ask.stillShort, chosen.short);
+  for (const f of foods) {
+    const other = withExtra(f.id);
+    assert.ok(other.short.length > chosen.short.length || (other.short.length === chosen.short.length && other.penalty >= chosen.penalty), f.name);
+  }
+});
+
+test("never asks for a food this family won't eat", () => {
+  const byFood = { ...thin, avoidFoods: [oranges] };
+  assert.notEqual(askDonorsFor(byFood, buildHamper(byFood))?.food.id, oranges);
+  const options = { ...base, stock: { [rice]: 8 }, avoidTags: ["dairy", "wheat"] };
+  const ask = askDonorsFor(options, buildHamper(options));
+  assert.ok(ask && !ask.food.tags.includes("dairy") && !ask.food.tags.includes("wheat"));
+});
+
+test("says nothing helps when no single food fixes a shortage", () => {
+  const options = { ...thin, foods: only(rice) };
+  assert.equal(askDonorsFor(options, buildHamper(options)), null);
+});
+
+test("asking donors does not change the stock", () => {
+  askDonorsFor(thin, buildHamper(thin));
+  assert.deepEqual(thin.stock, { [rice]: 8 });
 });

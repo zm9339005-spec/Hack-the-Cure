@@ -71,6 +71,11 @@ select { display: block; width: 100%; max-width: 360px; margin: 6px 0 12px; }
 .bad { color: var(--red); font-weight: 600; }
 .bad .track i { background: var(--red); }
 
+.donors { margin-top: 28px; padding: 4px 20px 16px; background: var(--soft); border-radius: 12px; }
+.donors h3 { margin-top: 16px; }
+.donors p { margin: 6px 0; }
+.donors blockquote { margin: 14px 0; padding-left: 14px; border-left: 4px solid var(--sun); }
+
 footer { padding-block: 24px 48px; font-size: .95rem; }
 footer li { padding: 3px 0; overflow-wrap: anywhere; }
 a { color: inherit; }

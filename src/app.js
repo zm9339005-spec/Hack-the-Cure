@@ -1,7 +1,7 @@
 // The three screens. All the maths is in hamper.js.
 import { foods } from "../data/foods.js";
 import { targets, sources } from "../data/targets.js";
-import { buildHamper } from "./hamper.js";
+import { buildHamper, askDonorsFor } from "./hamper.js";
 import { cleanBarcode, onceUntilGone, startCamera } from "./barcodes.js";
 
 const $ = (id) => document.getElementById(id);
@@ -212,8 +212,38 @@ function bar(label, percent, detail, bad) {
   return el("li", { className: bad ? "bad" : "" }, el("span", {}, label), el("span", { className: "track" }, fill), el("span", {}, detail));
 }
 
+// Suggests one food to ask donors for. Only shown when this hamper is short of something.
+function donorCard(options) {
+  const names = (list) => list.map((n) => n.label).join(", ");
+  const heading = el("h3", {}, "Ask donors for this");
+  const ask = askDonorsFor(options, hamper);
+  if (!ask) return el("div", { className: "donors" }, heading, el("p", {}, "No single food would fix a shortage for this family."));
+
+  const { food, packages, fixes, stillShort } = ask;
+  const amount = `${packages} package${packages === 1 ? "" : "s"} of ${food.name.toLowerCase()}`;
+  // The message says nothing about the family.
+  const message = `Hello! Could you help our food bank with ${amount} (about ${labelSize(food)} ${food.unit} each)? It would help us pack more balanced hampers. Any amount helps. Thank you!`;
+  const copied = el("p", { className: "note", role: "status" });
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(message);
+      copied.textContent = "Copied. Paste it into an email, text or post.";
+    } catch {
+      copied.textContent = "Copying isn't available here. Select the message above and copy it.";
+    }
+  };
+  return el("div", { className: "donors" }, heading,
+    el("p", {}, el("b", {}, amount)),
+    el("p", {}, `Fixes for this family: ${names(fixes)}.`),
+    el("p", {}, stillShort.length ? `Still short: ${names(stillShort)}.` : "Nothing would still be short."),
+    el("p", { className: "note" }, "That is one for this family and one for each family still waiting. We don't know what the other families need."),
+    el("blockquote", {}, message),
+    el("button", { id: "copy-message", onclick: copy }, "Copy message"), copied);
+}
+
 function drawHamper() {
-  hamper = buildHamper({ ...family, foods: shelfFoods(), stock: shelf.stock, targets });
+  const options = { ...family, foods: shelfFoods(), stock: shelf.stock, targets };
+  hamper = buildHamper(options);
   if (hamper.problem) {
     $("result").replaceChildren(el("h2", {}, "No hamper yet"), el("p", {}, hamper.problem));
     return;
@@ -240,7 +270,8 @@ function drawHamper() {
         })),
         ...short.map((n) => el("p", { className: "note" }, `For ${n.label.toLowerCase()}, look for: ${bestSources(n.id)}.`)),
         el("p", { className: sodium.over ? "warning" : "note" },
-          `Sodium: ${whole(sodium.perDay)} mg a day for the family. ${sodium.over ? "Over" : "Within"} the ${family.lowerSodium ? "lower sodium target" : "limit"} of ${whole(sodium.limit)} mg.`))));
+          `Sodium: ${whole(sodium.perDay)} mg a day for the family. ${sodium.over ? "Over" : "Within"} the ${family.lowerSodium ? "lower sodium target" : "limit"} of ${whole(sodium.limit)} mg.`),
+        ...(short.length ? [donorCard(options)] : []))));
 }
 
 function packed() {

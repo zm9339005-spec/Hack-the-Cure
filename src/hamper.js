@@ -101,3 +101,24 @@ export function describe(items, perDay, days) {
   const sodiumPerDay = daysCovered > 0 ? total("sodium") / daysCovered : 0;
   return { daysCovered, nutrients, short: nutrients.filter((n) => n.short), sodium: { perDay: sodiumPerDay, limit: perDay.sodium, over: sodiumPerDay > perDay.sodium * 1.005 } };
 }
+
+// Finds the one food worth asking donors for, by trying each food in turn.
+// options are the same ones buildHamper takes, and before is the hamper packed from today's shelf.
+// Returns null when no single food would fix a shortage.
+export function askDonorsFor(options, before) {
+  const { foods, stock, avoidTags = [], avoidFoods = [], familiesWaiting = 0 } = options;
+  const packages = familiesWaiting + 1; // one for this family and one for each family waiting
+  let best = null;
+  for (const food of foods) {
+    if (avoidFoods.includes(food.id) || food.tags.some((t) => avoidTags.includes(t))) continue;
+    const after = buildHamper({ ...options, stock: { ...stock, [food.id]: (stock[food.id] || 0) + packages } });
+    if (after.problem) continue;
+    const fewer = !best || after.short.length < best.after.short.length;
+    const tied = best && after.short.length === best.after.short.length;
+    if (fewer || (tied && after.penalty < best.after.penalty)) best = { food, after };
+  }
+  if (!best || best.after.short.length >= before.short.length) return null;
+  const stillShort = best.after.short;
+  const fixes = before.short.filter((n) => !stillShort.some((s) => s.id === n.id));
+  return { food: best.food, packages, fixes, stillShort };
+}
