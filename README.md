@@ -1,5 +1,7 @@
 # Hamper Builder
 
+**[Open the live app](https://zm9339005-spec.github.io/Hack-the-Cure/)**
+
 A free web app that helps food bank volunteers pack balanced hampers from whatever is on the shelf.
 Made for HackTheCure, Nutrition and Food Security track.
 
