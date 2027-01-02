@@ -1,0 +1,71 @@
+/* Home page only. Colours and buttons come from style.css. */
+.home { overflow-x: clip; --plum: #2b1531; --gap: clamp(56px, 9vw, 104px); font-size: 18px; }
+.home h1 { margin: clamp(40px, 8vw, 88px) 0 20px; max-width: 13ch; font-size: clamp(2.7rem, 8.2vw, 5.6rem); font-weight: 700; line-height: .98; letter-spacing: -.035em; text-wrap: balance; }
+.home h2 { margin: 0 0 16px; font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.08; letter-spacing: -.02em; text-wrap: balance; }
+.home p { margin: 0 0 16px; }
+.home main section { margin-top: var(--gap); }
+.measure { max-width: 62ch; }
+
+.home header { padding-bottom: 40px; }
+.home header .next { margin: 12px 0 0; background: var(--plum); color: #fff; }
+.home header :focus-visible { outline-color: var(--plum); }
+.top { display: flex; justify-content: space-between; align-items: center; }
+.top a { padding: 10px 0; font-weight: 600; }
+.lead { display: grid; grid-template-columns: auto 1fr; gap: 14px 28px; max-width: 820px; margin: 28px 0; font-size: clamp(1.1rem, 2.2vw, 1.3rem); }
+.lead dt { font-weight: 700; }
+.lead dd { margin: 0; }
+
+/* Three days, filled to 1.6 of them. */
+.strip { margin: clamp(48px, 8vw, 88px) 0 0; }
+.days-drawn { display: grid; grid-template-columns: repeat(3, 1fr); height: clamp(84px, 13vw, 132px); border: 3px solid var(--plum); background: linear-gradient(var(--plum), var(--plum)) 0 / calc(100% * 1.6 / 3) 100% no-repeat; }
+.days-drawn span { padding: 10px 12px; color: var(--sun); font-weight: 600; }
+.days-drawn span + span { border-left: 1px dashed var(--sun); }
+.days-drawn span:last-child { border-left: 1px dashed var(--plum); color: var(--plum); }
+.home .mark { width: calc(100% * 1.6 / 3); margin: 8px 0 20px; text-align: right; line-height: 1.25; }
+.mark b { display: block; font-size: 1.5rem; }
+.strip figcaption { max-width: 62ch; font-size: .95rem; }
+
+.split { display: grid; grid-template-columns: 5fr 7fr; gap: 12px 48px; }
+.plain li { padding: 12px 0; border-top: 1px solid var(--line); }
+.plain li:first-child { padding-top: 0; border: 0; }
+
+/* Live example: a full-width band with a packing slip on it. */
+.band { margin-inline: calc(50% - 50vw); padding: clamp(48px, 7vw, 80px) max(16px, calc((100vw - 1040px) / 2)); background: var(--plum); color: #fff; }
+.try { display: grid; grid-template-columns: 5fr 7fr; gap: 32px 48px; align-items: start; }
+.families { display: grid; margin: 24px 0; }
+.families button { padding: 14px 0; border: 0; border-top: 1px solid #ffffff40; border-radius: 0; background: none; color: #fff; text-align: left; font-size: 1.15rem; }
+.families button[aria-pressed=true] { color: var(--sun); font-weight: 700; }
+.band :focus-visible { outline-color: var(--sun); }
+.aside { font-size: .95rem; }
+.slip { padding: clamp(20px, 4vw, 36px); background: var(--sun); color: var(--on-sun); }
+.slip h3 { margin: 0; font-size: 1.1rem; }
+.home .slip-days { margin-bottom: 20px; font-size: clamp(1.8rem, 5vw, 2.6rem); font-weight: 700; line-height: 1.1; letter-spacing: -.02em; }
+.slip ul { columns: 2; column-gap: 32px; margin-bottom: 20px; }
+.slip li { display: grid; grid-template-columns: 1.6em 1fr; padding: 7px 0; border-bottom: 1px solid #2b153140; break-inside: avoid; line-height: 1.35; }
+.home .slip p:last-child { margin: 0; }
+
+.steps { margin: 0; padding: 0; list-style: none; border-top: 3px solid var(--ink); }
+.steps li { display: grid; grid-template-columns: 5fr 7fr; gap: 4px 48px; align-items: baseline; padding: 22px 0; border-bottom: 1px solid var(--line); }
+.steps a { justify-self: start; font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 700; letter-spacing: -.02em; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+.home .steps p { margin: 0; }
+
+/* Each bar is drawn to scale out of 200, from --n in the HTML. */
+.results { width: 100%; margin: 28px 0; border-collapse: collapse; table-layout: fixed; }
+.results th { padding: 12px 12px 12px 0; text-align: left; font-weight: 600; }
+.results thead th { border-bottom: 3px solid var(--ink); }
+.results td { padding: 12px 24px 12px 0; font-size: 1.5rem; font-weight: 700; }
+.results tbody tr { border-bottom: 1px solid var(--line); }
+.results td::after { content: ""; display: block; height: 16px; background: linear-gradient(var(--sun), var(--sun)) 0 / calc(100% * var(--n) / 200) 100% no-repeat var(--soft); }
+.results td:last-child::after { background-image: linear-gradient(var(--ink), var(--ink)); }
+
+.end { padding-top: 32px; border-top: 3px solid var(--ink); }
+.home .end .next { margin: 8px 0 0; }
+.home footer { padding-top: var(--gap); }
+.home footer p { margin-bottom: 6px; }
+
+@media (max-width: 700px) {
+  .split, .try, .steps li { grid-template-columns: 1fr; }
+  .lead { grid-template-columns: 1fr; gap: 2px; }
+  .lead dd + dt { margin-top: 12px; }
+  .slip ul { columns: 1; }
+}

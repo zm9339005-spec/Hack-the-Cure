@@ -3,84 +3,111 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A free web app that helps food bank volunteers pack balanced hampers from whatever is on the shelf.">
   <title>Hamper Builder</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
-  <script type="module" src="src/app.js"></script>
+  <link rel="stylesheet" href="home.css">
+  <script type="module" src="src/home.js"></script>
 </head>
-<body>
+<body class="home">
   <header>
-    <h1>Hamper Builder</h1>
-    <nav aria-label="Screens">
-      <a href="#shelf">Shelf</a>
-      <a href="#family">Family</a>
-      <a href="#hamper">Hamper</a>
-    </nav>
+    <div class="top">
+      <strong>Hamper Builder</strong>
+      <a href="app.html">Open the app</a>
+    </div>
+    <h1>Pack a hamper that lasts as long as it should</h1>
+    <dl class="lead">
+      <dt>Who it's for</dt>
+      <dd>Food bank volunteers who pack hampers, the boxes of free groceries that families take home.</dd>
+      <dt>What it does</dt>
+      <dd>You enter the food on the shelf and who is in the family. The app tells you what to pack, how many days it will last and which nutrients are short. It also saves stock for the families still waiting.</dd>
+    </dl>
+    <a class="next" href="app.html">Start packing</a>
+
+    <figure class="strip">
+      <div class="days-drawn" role="img" aria-label="A three-day strip filled to 1.6 days">
+        <span>Day 1</span><span>Day 2</span><span>Day 3</span>
+      </div>
+      <p class="mark"><b>1.6 days</b> of energy in the hamper</p>
+      <figcaption>What researchers found in 180 hampers at one large Ontario food bank. Each was meant to last 3 days. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6975872">Irwin and others, 2007</a></figcaption>
+    </figure>
   </header>
 
   <main>
-    <section data-screen="shelf">
-      <h2>What's on the shelf?</h2>
-      <p>Tap a food each time you add a package. <strong id="shelf-total"></strong></p>
-      <div class="row">
-        <input id="search" type="search" placeholder="Find a food" aria-label="Find a food">
-        <button id="example" class="quiet">Load example shelf</button>
-        <button id="clear" class="quiet">Empty shelf</button>
+    <section class="split">
+      <h2>A full box can still come up short</h2>
+      <div>
+        <p>In that study, 99% of the hampers didn't provide three days of nutrients. Calcium, vitamin C and zinc were among the gaps. It's an older study of one food bank, but <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9790279/">a 2022 review of 21 studies</a> also found that food parcels were inconsistent at meeting people's needs.</p>
+        <p>Volunteers can't be expected to add up six nutrients for every family in the line. A computer can.</p>
       </div>
-      <button id="scan" class="next">Scan barcodes</button>
-      <div id="scanner" hidden>
-        <video id="camera" muted playsinline></video>
+    </section>
+
+    <section class="band">
+      <div class="try">
         <div>
-          <p id="scan-message" role="status"></p>
-          <button id="wrong-food" hidden>Wrong food?</button>
-          <form id="match" hidden>
-            <label for="match-food">Which food is this? You only need to choose once.</label>
-            <select id="match-food" required></select>
-            <label id="match-size-row" class="check" hidden><input id="match-size" type="checkbox"> <span id="match-size-text"></span></label>
-            <button>Remember and add</button>
-            <button id="match-cancel" type="button">Skip</button>
-          </form>
-          <form id="type-code">
-            <label for="code">Or type the number under the barcode</label>
-            <div class="row"><input id="code" inputmode="numeric" autocomplete="off" required><button>Add</button></div>
-          </form>
-          <button id="scan-stop">Stop scanning</button>
+          <h2>Same shelf, different family</h2>
+          <p>Pick one. This page packs the hamper with the same maths as the app.</p>
+          <div id="families" class="families"></div>
+          <p class="aside">The shelf counts here are made up. The nutrition data is real.</p>
         </div>
+        <div id="slip" class="slip" aria-live="polite"></div>
       </div>
-      <div id="shelf-list"></div>
-      <a class="next" href="#family">Next: family</a>
     </section>
 
-    <section data-screen="family" hidden>
-      <h2>Who is it for?</h2>
-      <p>No names needed. Nothing on this screen is saved.</p>
-      <h3>People in each age group</h3>
-      <div id="ages" class="steppers"></div>
-      <p class="note">Babies under 1 are not covered. They need formula or advice from a health professional.</p>
-      <h3>This hamper</h3>
-      <div id="amounts" class="steppers"></div>
-      <label class="check"><input id="lower-sodium" type="checkbox"> Lower sodium</label>
-      <h3>Foods they won't eat</h3>
-      <div id="avoid-tags" class="chips"></div>
-      <label for="avoid-food">Or leave out one food</label>
-      <select id="avoid-food"></select>
-      <div id="avoid-foods" class="chips"></div>
-      <p class="warning"><strong>Not an allergy check.</strong> Food types here are based on the food's name, not its ingredients. For allergies, read every label.</p>
-      <a class="next" href="#hamper">Build the hamper</a>
+    <section>
+      <h2>Three screens, in the order you'd work</h2>
+      <ol class="steps">
+        <li><a href="app.html#shelf">Shelf</a><p>Tap a food for each package, or scan its barcode. New barcodes are looked up, and you confirm the match.</p></li>
+        <li><a href="app.html#family">Family</a><p>How many people, their ages, lower sodium, and anything they won't eat. No names, and nothing here is saved.</p></li>
+        <li><a href="app.html#hamper">Hamper</a><p>What to pack, how many days it covers and what's short. If one food would fix a gap, you get a message to send to donors.</p></li>
+      </ol>
     </section>
 
-    <section data-screen="hamper" hidden>
-      <div id="result" aria-live="polite"></div>
+    <section>
+      <h2>Does it pack better than chance?</h2>
+      <p class="measure">We made up 200 shelves and packed a 3-day hamper from each, once with the app and once by picking at random. Random picks got the same number of packages from each food group. These are the hampers that met all six nutrition goals.</p>
+      <table class="results">
+        <thead><tr><th scope="col">Out of 200</th><th scope="col">App</th><th scope="col">Random</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">One adult</th><td style="--n:193">193</td><td style="--n:72">72</td></tr>
+          <tr><th scope="row">Couple and toddler</th><td style="--n:150">150</td><td style="--n:4">4</td></tr>
+          <tr><th scope="row">Family of five</th><td style="--n:21">21</td><td style="--n:2">2</td></tr>
+        </tbody>
+      </table>
+      <p class="measure"><strong>Big families are still hard.</strong> For the family of five, the app met every goal on only 21 shelves. This is a simulation, and random picking is not a real volunteer.</p>
+    </section>
+
+    <section class="split">
+      <h2>Who it helps</h2>
+      <div>
+        <p><strong>Families</strong> get food chosen for their size, their ages and what they'll eat.</p>
+        <p><strong>Volunteers</strong> get a packing list and can skip the maths.</p>
+        <p><strong>Food banks</strong> keep stock for the people still waiting, and can ask donors for something specific.</p>
+        <p>The need is large. About 2.1 billion people were moderately or severely food insecure in 2025, <a href="https://www.fao.org/newsroom/detail/un-report--global-hunger-levels-ease-for-third-consecutive-year-as-regional-disparities-persist/en">according to the UN</a>.</p>
+      </div>
+    </section>
+
+    <section class="split">
+      <h2>What it can't do yet</h2>
+      <ul class="plain">
+        <li>It isn't an allergy check. Read every label.</li>
+        <li>It isn't medical advice, and it doesn't cover babies under 1.</li>
+        <li>It doesn't ask if a family can cook, so it may pack flour or dried beans.</li>
+        <li>No food bank has used it yet. That's the next step.</li>
+      </ul>
+    </section>
+
+    <section class="end">
+      <h2>See what your shelf can do</h2>
+      <p>Free, with no account. It opens in any modern browser.</p>
+      <a class="next" href="app.html">Start packing</a>
     </section>
   </main>
 
   <footer>
-    <details>
-      <summary>Where the numbers come from</summary>
-      <ul id="sources"></ul>
-      <p>Targets use the higher of the male and female values, so the app does not ask. This is a packing guide, not medical advice.</p>
-      <div id="food-sources"></div>
-    </details>
+    <p>Nutrition data: Health Canada. Every number's source is listed at the bottom of <a href="app.html">the app</a>. <a href="https://github.com/zm9339005-spec/Hack-the-Cure">Read the code on GitHub</a>.</p>
+    <p>Made for HackTheCure, Nutrition and Food Security track.</p>
   </footer>
 </body>
 </html>

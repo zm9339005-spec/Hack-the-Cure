@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hamper Builder</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="src/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="title">
+      <h1><a href="index.html">Hamper Builder</a></h1>
+      <a class="home-link" href="index.html">← Back to home page</a>
+    </div>
+    <nav aria-label="Screens">
+      <a href="#shelf">Shelf</a>
+      <a href="#family">Family</a>
+      <a href="#hamper">Hamper</a>
+    </nav>
+  </header>
+
+  <main>
+    <section data-screen="shelf">
+      <h2>What's on the shelf?</h2>
+      <p>Tap a food each time you add a package. <strong id="shelf-total"></strong></p>
+      <div class="row">
+        <input id="search" type="search" placeholder="Find a food" aria-label="Find a food">
+        <button id="example" class="quiet">Load example shelf</button>
+        <button id="clear" class="quiet">Empty shelf</button>
+      </div>
+      <button id="scan" class="next">Scan barcodes</button>
+      <div id="scanner" hidden>
+        <video id="camera" muted playsinline></video>
+        <div>
+          <p id="scan-message" role="status"></p>
+          <button id="wrong-food" hidden>Wrong food?</button>
+          <form id="match" hidden>
+            <label for="match-food">Which food is this? You only need to choose once.</label>
+            <select id="match-food" required></select>
+            <label id="match-size-row" class="check" hidden><input id="match-size" type="checkbox"> <span id="match-size-text"></span></label>
+            <button>Remember and add</button>
+            <button id="match-cancel" type="button">Skip</button>
+          </form>
+          <form id="type-code">
+            <label for="code">Or type the number under the barcode</label>
+            <div class="row"><input id="code" inputmode="numeric" autocomplete="off" required><button>Add</button></div>
+          </form>
+          <button id="scan-stop">Stop scanning</button>
+        </div>
+      </div>
+      <div id="shelf-list"></div>
+      <a class="next" href="#family">Next: family</a>
+    </section>
+
+    <section data-screen="family" hidden>
+      <h2>Who is it for?</h2>
+      <p>No names needed. Nothing on this screen is saved.</p>
+      <h3>People in each age group</h3>
+      <div id="ages" class="steppers"></div>
+      <p class="note">Babies under 1 are not covered. They need formula or advice from a health professional.</p>
+      <h3>This hamper</h3>
+      <div id="amounts" class="steppers"></div>
+      <label class="check"><input id="lower-sodium" type="checkbox"> Lower sodium</label>
+      <h3>Foods they won't eat</h3>
+      <div id="avoid-tags" class="chips"></div>
+      <label for="avoid-food">Or leave out one food</label>
+      <select id="avoid-food"></select>
+      <div id="avoid-foods" class="chips"></div>
+      <p class="warning"><strong>Not an allergy check.</strong> Food types here are based on the food's name, not its ingredients. For allergies, read every label.</p>
+      <a class="next" href="#hamper">Build the hamper</a>
+    </section>
+
+    <section data-screen="hamper" hidden>
+      <div id="result" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer>
+    <details>
+      <summary>Where the numbers come from</summary>
+      <ul id="sources"></ul>
+      <p>Targets use the higher of the male and female values, so the app does not ask. This is a packing guide, not medical advice.</p>
+      <div id="food-sources"></div>
+    </details>
+  </footer>
+</body>
+</html>

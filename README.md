@@ -36,7 +36,7 @@ It has no server of its own, login, paid AI or tracking. The shelf count and mat
     npm run data   # downloads the nutrition data again
     node scripts/benchmark.mjs   # runs the simulation below
 
-There is nothing to install or build.
+There is nothing to install or build. `index.html` is the home page and `app.html` is the app.
 
 ## How it works
 
@@ -174,6 +174,7 @@ Testing and previewing the app led to these changes:
    - **What the author asked for:** a way for the app to know what it is scanning. The author chose to add it before the deadline.
    - **What changed:** the app now looks up new barcodes, suggests a food and offers the package size. The volunteer confirms both.
    - **Who did what:** the idea and the decision were the author's. Claude suggested Open Food Facts and wrote the code.
+6. **A home page.** The app used to open straight on the shelf, with nothing to say what it was for. The author asked for a home page that explains who it helps and what it does. Its example hamper is packed by the same code as the app.
 
 ## How AI was used
 
