@@ -131,6 +131,7 @@ The first time a barcode is scanned, the app looks it up in [Open Food Facts](ht
 - The volunteer can pick a food without waiting. If the product isn't found, there is no internet or it takes over 4 seconds, they simply choose from the list.
 - If the size is different from ours, the app offers to change it. It keeps one size per food, so changing it also changes the packages already on the shelf.
 - The suggestion comes from simple word clues, not AI. It can be wrong, and some products are missing from the database.
+- English names are used first. If a product is listed only in French and the app knows the food, it shows our name for it and says so.
 - Open Food Facts is used only for the name, size and food suggestion. Nutrition still comes from Health Canada.
 
 ## Where the numbers come from

@@ -3,7 +3,7 @@ import { foods } from "../data/foods.js";
 import { targets, sources } from "../data/targets.js";
 import { buildHamper, askDonorsFor } from "./hamper.js";
 import { cleanBarcode, onceUntilGone, startCamera } from "./barcodes.js";
-import { lookUp, suggestFood, sizeFor } from "./lookup.js";
+import { lookUp, suggestFood, sizeFor, displayName } from "./lookup.js";
 
 const $ = (id) => document.getElementById(id);
 const GROUP_NAMES = { vegfruit: "Vegetables and fruit", grain: "Grains", protein: "Protein foods", other: "Soups and fats" };
@@ -122,7 +122,7 @@ async function suggestFromLookup() {
   const food = suggestFood(found, foods);
   if (food && !$("match-food").value) $("match-food").value = food.id;
   const size = found.size ? `, ${Math.round(found.size)} ${found.unit}` : "";
-  say(`Found: ${found.name}${size}. ${food ? "Check that the food below is right." : "Choose the closest food."}`);
+  say(`Found: ${displayName(found, food)}${size}. ${food ? "Check that the food below is right." : "Choose the closest food."}`);
   drawSizeOffer();
 }
 

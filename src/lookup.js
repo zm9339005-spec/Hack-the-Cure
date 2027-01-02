@@ -20,7 +20,7 @@ const CLUES = [
   [/(?=.*(chick ?pea|garbanzo))(?=.*dried)/, "Dried chickpeas"],
   [/(?=.*pinto bean)(?=.*dried)/, "Dried pinto beans"],
   [/split pea/, "Dried split peas"],
-  [/(?=.*lentil)(?!.*(\bcanned|\bml\b))/, "Dried lentils"],
+  [/^(?=.*lentil)(?!.*(\bcanned|\bml\b))/, "Dried lentils"],
   [/\btunas?\b/, "Canned light tuna"],
   [/(?=.*salmon)(?=.*canned)/, "Canned pink salmon"],
   [/whole (wheat|grain) spaghetti/, "Whole wheat spaghetti"],
@@ -36,6 +36,7 @@ const CLUES = [
   [/all purpose flour/, "All-purpose flour"],
   [/white bread/, "White bread"],
   [/(?=.*\bcorn\b)(?=.*(\bcanned|\bml\b))/, "Canned corn"],
+  [/^(?=.*ma[iï]s)(?=.*(grains|crème|creme))(?!.*(souffl|surgel|congel|clater|frozen))/, "Canned corn"], // French label
   [/(?=.*tomatoes)(?=.*(\bcanned|\bml\b))/, "Canned tomatoes"],
   [/(?=.*peach)(?=.*(\bcanned|\bml\b))/, "Canned peaches"],
   [/(?=.*\bpears?\b)(?=.*(\bcanned|\bml\b))/, "Canned pears"],
@@ -65,10 +66,20 @@ export function sizeFor(product, food) {
   return null;
 }
 
+// Canadian products are often listed in French, sometimes even in the English name field.
+const FRENCH = /[àâçéèêëîïôûùœ]|\b(mais|au|aux|avec|de|des|du|entiers?|et|pâtes|sauce aux)\b/i;
+export const looksFrench = (name) => FRENCH.test(name);
+
+// What to call the product on screen. If the listed name is French and we know the food, use our name.
+export function displayName(product, food) {
+  return food && looksFrench(product.name) ? `${food.name} (listed in French)` : product.name;
+}
+
 // Tidies an Open Food Facts answer. Returns null if it has no product name.
 export function readProduct(data) {
   const p = data?.product;
-  const name = typeof p?.product_name === "string" ? p.product_name.trim().slice(0, 80) : "";
+  const tidy = (text) => (typeof text === "string" ? text.trim().slice(0, 80) : "");
+  const name = tidy(p?.product_name_en) || tidy(p?.product_name); // English first
   if (!name) return null;
   const unit = { g: "g", ml: "mL" }[String(p.product_quantity_unit || "").toLowerCase()] || null;
   const size = unit && Number(p.product_quantity) > 0 ? Number(p.product_quantity) : null;
@@ -80,7 +91,7 @@ export function readProduct(data) {
 
 // Returns null if the product isn't found, there is no internet, or it takes over 4 seconds.
 export async function lookUp(code, get = fetch) {
-  const url = `https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_quantity,product_quantity_unit,categories_tags`;
+  const url = `https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_en,product_quantity,product_quantity_unit,categories_tags`;
   try {
     const answer = await get(url, { signal: AbortSignal.timeout(4000) });
     return answer.ok ? readProduct(await answer.json()) : null;
